@@ -32,7 +32,11 @@
 
 
 static uint colors[256];                                        // Цвета
-static wxBitmap bitmapScreen(SCREEN_WIDTH, SCREEN_HEIGHT);
+static wxBitmap &ScreenBitmap()
+{
+    static wxBitmap bitmap(SCREEN_WIDTH, SCREEN_HEIGHT);
+    return bitmap;
+}
 
 
 static Color currentColor = Color::WHITE;
@@ -51,7 +55,7 @@ public:
     void OnPaint(wxPaintEvent &)
     {
         wxPaintDC dc(this);
-        wxImage image = bitmapScreen.ConvertToImage();
+        wxImage image = ScreenBitmap().ConvertToImage();
         image = image.Rescale(Frame::WIDTH, Frame::HEIGHT);
         wxBitmap bitmap(image);
         dc.DrawBitmap(bitmap, 0, 0);
@@ -64,7 +68,7 @@ static Screen *screen = nullptr;
 
 void Painter::BeginScene(const Color color)
 {
-    Application::memDC.SelectObject(bitmapScreen);
+    Application::memDC.SelectObject(ScreenBitmap());
     wxBrush brush({ 0, 0, 0 }, wxTRANSPARENT);
     Application::memDC.SetBrush(brush);
     SetColor(color);

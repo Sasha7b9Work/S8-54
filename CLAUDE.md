@@ -3,6 +3,8 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 - Скрипты и временные файлы создавай в каталоге ./temp
+- Новые баги должны заноситсья в BUGS.md (со сквозной нумерацией, без повторов номеров), пофикшенные - в FIXED.md
+- Окружение для сборки c Visual Studio - sources/scripts/promt.bat
 
 ## Что это за проект
 

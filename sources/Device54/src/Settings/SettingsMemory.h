@@ -40,7 +40,7 @@
 #define MEM_DATA_SCALE          (set.mem_DataScale)
 #define MEM_DATA_SCALE_RECALC   (MEM_DATA_SCALE == MemDataScale_Recalculated)
 
-#define NUM_BYTES_SET    sMemory_NumBytesInChannel_()
+#define NUM_BYTES_SET           sMemory_NumBytesInChannel_()
 #define SET_POINTS_IN_CHANNEL   sMemory_NumPointsInChannel_()
 
 
@@ -51,8 +51,8 @@ int sMemory_NumBytesInChannel_();
 ENumPointsFPGA::E NumPoints_2_ENumPoints(int numPoints);
 int ENumPoints_2_NumPoints(ENumPointsFPGA::E numPoints);
 
-// Выделяет память из кучи для канала. Настройки длины памяти берёт из ds или set (если ds == 0)
+// Выделяет память из кучи для канала. Настройки длины памяти берёт из ds (если ds == 0 - из текущих настроек)
 void *AllocMemForChannelFromHeap(Channel ch, DataSettings *ds);
 
-// Возвращает количество памяти, требуемой для сохранения данных одного канала
+// Возвращает количество памяти, требуемой для сохранения данных одного канала. Если dc == 0, то для текущих настроек
 int RequestBytesForChannel(Channel ch, DataSettings *ds);

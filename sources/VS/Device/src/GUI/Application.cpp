@@ -6,11 +6,13 @@
 #include "Settings/Settings.h"
 #include <ctime>
 
+
 #pragma warning(push, 0)
 #include <wx/config.h>
 #include <wx/display.h>
 #include <wx/file.h>
 #include <wx/fileconf.h>
+#include <wx/stdpaths.h>
 #pragma warning(pop)
 
 #undef main
@@ -246,13 +248,25 @@ void Frame::OnPaint(wxPaintEvent& event)
 {
     wxFrame::OnPaint(event);
 
-    wxBitmap background("BACKGROUND_BMP", wxBITMAP_TYPE_BMP_RESOURCE);
-    wxImage imgBackground = background.ConvertToImage();
+    static wxBitmap background;
 
-    imgBackground = imgBackground.Rescale(GetSize().x, GetSize().y);
+    if (!background.IsOk())
+    {
+        wxFileName exePath(wxStandardPaths::Get().GetExecutablePath());
+        wxString backgroundPath = exePath.GetPath() + wxFileName::GetPathSeparator() + "background.bmp";
+
+        if (!background.LoadFile(backgroundPath, wxBITMAP_TYPE_BMP))
+        {
+            background.LoadFile("background.bmp", wxBITMAP_TYPE_BMP);
+        }
+    }
+
+    if (!background.IsOk())
+    {
+        return;
+    }
 
     wxPaintDC dc(this);
-    //dc.DrawBitmap(wxBitmap(imgBackground), 0, 0);
     dc.DrawBitmap(background, 0, 0);
 }
 

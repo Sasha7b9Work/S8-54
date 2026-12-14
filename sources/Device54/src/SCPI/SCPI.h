@@ -14,6 +14,14 @@
         }
 
 
+#ifdef GUI
+// В эмуляторе единственный приёмник — окно консоли SCPI.
+#define SCPI_SEND(...)                                  \
+    VCP::SendStringAsynch(__VA_ARGS__);
+
+#define SCPI_SEND_RAW(...)                              \
+    VCP::SendStringAsynchRAW(__VA_ARGS__);
+#else
 #define SCPI_SEND(...)                                  \
     VCP::SendStringAsynch(__VA_ARGS__);                 \
     TCP::SendString(__VA_ARGS__);
@@ -21,6 +29,7 @@
 #define SCPI_SEND_RAW(...)                              \
     VCP::SendStringAsynchRAW(__VA_ARGS__);              \
     TCP::SendStringRAW(__VA_ARGS__);
+#endif
 
 #define ENTER_PARSE_FUNC(funcName)                      \
 void funcName(uint8 *buffer)                            \

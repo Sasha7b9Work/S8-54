@@ -1,1 +1,1 @@
-start ..\..\generated\GUI\S8-54_GUI.sln
+start ..\..\generated\GUI\S8-54_GUI.slnx

@@ -3,6 +3,7 @@
 #include "usbd_desc.h"
 #include "Utils/Math.h"
 #include <stdarg.h>
+#include <stdio.h>
 #include "SCPI/SCPI.h"
 
 
@@ -100,12 +101,21 @@ void VCP::SendStringAsynch(char *format, ...)
     if (isConnected)
     {
         static char buffer[200];
+        const uint bufferSize = sizeof(buffer);
         va_list args;
         va_start(args, format);
-        vsprintf(buffer, format, args);
+        vsnprintf(buffer, bufferSize, format, args);
         va_end(args);
-        strcat(buffer, "\r\n");
-        SendDataAsynch((uint8 *)buffer, (int)strlen(buffer));
+
+        uint length = (uint)strlen(buffer);
+        if (length > bufferSize - 3)
+        {
+            length = bufferSize - 3;
+        }
+        buffer[length] = '\r';
+        buffer[length + 1] = '\n';
+        buffer[length + 2] = '\0';
+        SendDataAsynch((uint8 *)buffer, (int)(length + 2));
     }
 }
 
@@ -117,7 +127,7 @@ void VCP::SendStringAsynchRAW(char *format, ...)
         static char buffer[200];
         va_list args;
         va_start(args, format);
-        vsprintf(buffer, format, args);
+        vsnprintf(buffer, sizeof(buffer), format, args);
         va_end(args);
         SendDataAsynch((uint8 *)buffer, (int)strlen(buffer));
     }

@@ -3,6 +3,9 @@
 #include "Hardware/FSMC.h"
 
 
+unsigned int gMemoryBank[0x100000];      // 4 МБ под внешнюю шину FSMC в эмуляторе
+
+
 void FSMC::Init()
 {
 

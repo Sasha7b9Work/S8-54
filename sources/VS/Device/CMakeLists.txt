@@ -23,8 +23,8 @@ if(WIN32)
 
     add_compile_options(
         /wd4062
-        /wd4201     # nonstandard extension used : nameless struct/union
         /wd4127     # conditional expression is constant
+        /wd4201     # nonstandard extension used : nameless struct/union
         /wd4211     # nonstandard extension used : redefined extern to static
         /wd4244
         /wd4255     # 'function' : no function prototype given: converting '()' to '(void)'
@@ -42,6 +42,7 @@ if(WIN32)
         /wd4710     # 'xxx': function not inlined
         /wd4774     # 'string' : format string expected in argument number is not a string literal
         /wd4820     # 'xxx': '4' bytes padding added after data member 'yyy'
+        /wd4865     # base type of unscoped enum may change with /Zc:enumTypes
         /wd4996     # 'xxx': This function or variable may be unsafe.
         /wd5026     # 'type': move assignment operator was implicitly defined as deleted
         /wd5027     # 'type': move assignment operator was implicitly defined as deleted
@@ -155,7 +156,10 @@ add_executable( ${PROJECT_NAME}
                 ${UTILS}
                 )
 
-target_link_libraries(${PROJECT_NAME} wxbase32ud wxmsw32ud_core)
+target_link_libraries(${PROJECT_NAME} wxbase33ud wxmsw33ud_core)
 
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND copy ..\\..\\ThirdParty\\lib\\vc_dll\\wxbase32ud_vc_custom.dll $(OutputPath) /Y)
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND copy ..\\..\\ThirdParty\\lib\\vc_dll\\wxmsw32ud_core_vc_custom.dll $(OutputPath) /Y)
+file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/background.bmp" BACKGROUND_BMP)
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND copy "${BACKGROUND_BMP}" $(OutputPath) /Y)
+
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND copy ..\\..\\ThirdParty\\lib\\vc_dll\\wxbase331ud_vc_custom.dll $(OutputPath) /Y)
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND copy ..\\..\\ThirdParty\\lib\\vc_dll\\wxmsw331ud_core_vc_custom.dll $(OutputPath) /Y)

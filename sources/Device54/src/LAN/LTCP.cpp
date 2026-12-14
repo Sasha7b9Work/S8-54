@@ -2,6 +2,7 @@
 #include <lwip/tcp.h>
 #include <string.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include "Utils/Buffer.h"
 #include "Log.h"
 #include "SCPI/SCPI.h"
@@ -370,12 +371,21 @@ void TCP::SendString(char *format, ...)
     if(pcbClient)
     {
         static char buffer[SIZE_BUFFER];
+        const uint bufferSize = sizeof(buffer);
         va_list args;
         va_start(args, format);
-        vsprintf(buffer, format, args);
+        vsnprintf(buffer, bufferSize, format, args);
         va_end(args);
-        strcat(buffer, "\r\n");
-        TCP::SendBuffer(buffer, (uint)strlen(buffer));
+
+        uint length = (uint)strlen(buffer);
+        if (length > bufferSize - 3)
+        {
+            length = bufferSize - 3;
+        }
+        buffer[length] = '\r';
+        buffer[length + 1] = '\n';
+        buffer[length + 2] = '\0';
+        TCP::SendBuffer(buffer, length + 2);
     }
 }
 
@@ -390,7 +400,7 @@ void TCP::SendStringRAW(char *format, ...)
         static char buffer[SIZE_BUFFER];
         va_list args;
         va_start(args, format);
-        vsprintf(buffer, format, args);
+        vsnprintf(buffer, sizeof(buffer), format, args);
         va_end(args);
         TCP::SendBuffer(buffer, (uint)strlen(buffer));
     }

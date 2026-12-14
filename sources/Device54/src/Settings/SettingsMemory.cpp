@@ -83,7 +83,7 @@ int RequestBytesForChannel(Channel ch, DataSettings *ds)
     }
     else
     {
-        numBytes = NumPoints_2_ENumPoints(NUM_BYTES(ds));
+        numBytes = NumPoints_2_ENumPoints(NUM_BYTES_SET);
         peakDet = SET_PEAKDET;
     }
 
