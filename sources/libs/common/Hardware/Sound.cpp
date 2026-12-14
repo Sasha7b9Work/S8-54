@@ -29,16 +29,16 @@ static volatile bool isBeep = false;
 
 
 #ifndef GUI
-static TIM_HandleTypeDef htim7 =
+static TIM_HandleTypeDef htim8 =
 {
-    TIM7, {}, HAL_TIM_ACTIVE_CHANNEL_1, {}, HAL_UNLOCKED, HAL_TIM_STATE_RESET
+    TIM8, {}, HAL_TIM_ACTIVE_CHANNEL_1, {}, HAL_UNLOCKED, HAL_TIM_STATE_RESET
 };
 
 static DMA_HandleTypeDef hdmaSound =
 {
-    DMA1_Stream2,
+    DMA2_Stream1,
     {
-        DMA_CHANNEL_2,
+        DMA_CHANNEL_7,
         DMA_MEMORY_TO_PERIPH,
         DMA_PINC_DISABLE,
         DMA_MINC_ENABLE,
@@ -73,8 +73,8 @@ static void ConfigureTimer();
 void Sound::Init()
 {
 #ifndef GUI
-    __DMA1_CLK_ENABLE();
-    __TIM7_CLK_ENABLE();
+    __HAL_RCC_DMA2_CLK_ENABLE();
+    __HAL_RCC_TIM8_CLK_ENABLE();
 
     GPIO_InitTypeDef gpio =
     {
@@ -87,16 +87,17 @@ void Sound::Init()
     HAL_GPIO_Init(GPIOA, &gpio);
     GPIOA->BSRR = PWM_RESET_MASK;
 
-    htim7.Instance = TIM7;
-    htim7.Init.Prescaler = 0;
-    htim7.Init.CounterMode = TIM_COUNTERMODE_UP;
-    htim7.Init.Period = 1000;
-    htim7.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-    htim7.Init.RepetitionCounter = 0;
-    HAL_TIM_Base_Init(&htim7);
+    htim8.Instance = TIM8;
+    htim8.Init.Prescaler = 0;
+    htim8.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim8.Init.Period = 1000;
+    htim8.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim8.Init.RepetitionCounter = 0;
+    HAL_TIM_Base_Init(&htim8);
 
-    hdmaSound.Instance = DMA1_Stream2;
+    hdmaSound.Instance = DMA2_Stream1;
     HAL_DMA_Init(&hdmaSound);
+
 #endif
 }
 
@@ -112,10 +113,10 @@ static void Stop()
 #ifndef GUI
 static uint GetTimerClock()
 {
-    uint pclk1 = HAL_RCC_GetPCLK1Freq();
+    uint pclk2 = HAL_RCC_GetPCLK2Freq();
     uint hclk = HAL_RCC_GetHCLKFreq();
 
-    return (pclk1 == hclk) ? pclk1 : (pclk1 * 2);
+    return (pclk2 == hclk) ? pclk2 : (pclk2 * 2);
 }
 
 
@@ -144,12 +145,12 @@ static void ConfigureTimer()
         period = 2;
     }
 
-    htim7.Init.Prescaler = prescaler;
-    htim7.Init.CounterMode = TIM_COUNTERMODE_UP;
-    htim7.Init.Period = period - 1;
-    htim7.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-    htim7.Init.RepetitionCounter = 0;
-    HAL_TIM_Base_Init(&htim7);
+    htim8.Init.Prescaler = prescaler;
+    htim8.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim8.Init.Period = period - 1;
+    htim8.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim8.Init.RepetitionCounter = 0;
+    HAL_TIM_Base_Init(&htim8);
 }
 #endif
 
@@ -157,8 +158,8 @@ static void ConfigureTimer()
 static void StopOutput()
 {
 #ifndef GUI
-    HAL_TIM_Base_Stop(&htim7);
-    __HAL_TIM_DISABLE_DMA(&htim7, TIM_DMA_UPDATE);
+    HAL_TIM_Base_Stop(&htim8);
+    __HAL_TIM_DISABLE_DMA(&htim8, TIM_DMA_UPDATE);
     HAL_DMA_Abort(&hdmaSound);
     GPIOA->BSRR = PWM_RESET_MASK;
 #endif
@@ -168,13 +169,13 @@ static void StopOutput()
 static void StartOutput()
 {
 #ifndef GUI
-    __HAL_TIM_CLEAR_FLAG(&htim7, TIM_FLAG_UPDATE);
-    __HAL_TIM_SET_COUNTER(&htim7, 0);
+    __HAL_TIM_CLEAR_FLAG(&htim8, TIM_FLAG_UPDATE);
+    __HAL_TIM_SET_COUNTER(&htim8, 0);
 
     HAL_DMA_Start(&hdmaSound, (uint32_t)(uint)pwmBuffer, (uint32_t)(uint)&GPIOA->BSRR, PWM_BUFFER_SIZE);
 
-    __HAL_TIM_ENABLE_DMA(&htim7, TIM_DMA_UPDATE);
-    HAL_TIM_Base_Start(&htim7);
+    __HAL_TIM_ENABLE_DMA(&htim8, TIM_DMA_UPDATE);
+    HAL_TIM_Base_Start(&htim8);
 #endif
 }
 
