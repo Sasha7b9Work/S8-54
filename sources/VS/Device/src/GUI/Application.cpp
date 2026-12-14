@@ -3,6 +3,7 @@
 #include "Application.h"
 #include "ConsoleSCPI.h"
 #include "GUI/TuneGeneratorDialog.h"
+#include "Tests/TestFramework.h"
 #include "Settings/Settings.h"
 #include <ctime>
 
@@ -13,6 +14,7 @@
 #include <wx/file.h>
 #include <wx/fileconf.h>
 #include <wx/stdpaths.h>
+#include <wx/utils.h>
 #pragma warning(pop)
 
 #undef main
@@ -26,7 +28,8 @@ enum
     FILE_QUIT = wxID_EXIT,
     FILE_SIZE = wxID_HIGHEST + 1,
     GENERATOR,
-    SCPI
+    SCPI,
+    TESTS
 };
 
 enum
@@ -152,6 +155,7 @@ Frame::Frame(const wxString& title)
 
     toolsMenu->Append(GENERATOR, "Генератор");
     toolsMenu->Append(SCPI, "SCPI");
+    toolsMenu->Append(TESTS, "Тесты");
 
     wxMenuBar *menuBar = new wxMenuBar();
     menuBar->Append(fileMenu, "Файл");
@@ -166,6 +170,7 @@ Frame::Frame(const wxString& title)
     Bind(wxEVT_MENU, &Frame::OnQuit, this, FILE_QUIT);
     Bind(wxEVT_MENU, &Frame::OnGenerator, this, GENERATOR);
     Bind(wxEVT_MENU, &Frame::OnSCPI, this, SCPI);
+    Bind(wxEVT_MENU, &Frame::OnTests, this, TESTS);
     Bind(wxEVT_TIMER, &Frame::OnTimer, this, TIMER_ID);
     Bind(wxEVT_TIMER, &Frame::OnTimerLong, this, TIMER_LONG_ID);
     Bind(wxEVT_CLOSE_WINDOW, &Frame::OnClose, this);
@@ -313,6 +318,27 @@ void Frame::OnGenerator(wxCommandEvent &)
 void Frame::OnSCPI(wxCommandEvent &)
 {
     ConsoleSCPI::Self()->SwitchVisibility();
+}
+
+
+void Frame::OnTests(wxCommandEvent &)
+{
+    Tests::Result result = Tests::Run();
+
+    if (result.failed == 0)
+    {
+        wxMessageBox(wxString::Format("Тестов пройдено: %d", result.passed),
+                     "Тесты", wxOK | wxICON_INFORMATION, this);
+        return;
+    }
+
+    wxString reportPath(result.reportPath.c_str());
+    wxString command = wxString("notepad.exe \"") + reportPath + "\"";
+
+    if (wxExecute(command, wxEXEC_ASYNC) == 0)
+    {
+        wxLaunchDefaultApplication(reportPath);
+    }
 }
 
 

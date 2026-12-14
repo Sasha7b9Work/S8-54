@@ -85,6 +85,7 @@ file(GLOB FPGA                             src/FPGA/*.*
                              ../../libs/common/FPGA/*.*)
 file(GLOB GUI                              src/GUI/*.*)
 file(GLOB GUI_VCP                          src/GUI/VCP/*.*)
+file(GLOB TESTS                            src/Tests/*.*)
 file(GLOB HAL                ../../libs/VS_GUI/stm32f4xx_hal.*)
 file(GLOB HARDWARE                         src/Hardware/*.*
                             ../../Device54/src/Hardware/Hardware.*
@@ -121,6 +122,7 @@ source_group(FlashDrive         FILES ${FLASHDRIVE})
 source_group(FPGA               FILES ${FPGA})
 source_group(GUI                FILES ${GUI})
 source_group(GUI/VCP            FILES ${GUI_VCP})
+source_group(Tests              FILES ${TESTS})
 source_group(HAL                FILES ${HAL})
 source_group(Hardware           FILES ${HARDWARE})
 source_group(Hardware/stm32     FILES ${HARDWARE_STM32})
@@ -143,6 +145,7 @@ add_executable( ${PROJECT_NAME}
                 ${FPGA}
                 ${GUI}
                 ${GUI_VCP}
+                ${TESTS}
                 ${HAL}
                 ${HARDWARE}
                 ${HARDWARE_STM32}
