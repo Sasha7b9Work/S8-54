@@ -59,10 +59,7 @@ void Hardware::Init()
     __GPIOE_CLK_ENABLE();
     __GPIOF_CLK_ENABLE();
     __GPIOG_CLK_ENABLE();
-    __DMA1_CLK_ENABLE();        // Для DAC1 (бикалка)
-    
-    __TIM7_CLK_ENABLE();        // Для DAC1 (бикалка)
-    __DAC_CLK_ENABLE();         // Для бикалки
+    __DMA1_CLK_ENABLE();        // Для ШИМ динамика
     __PWR_CLK_ENABLE();
 
     __SYSCFG_CLK_ENABLE();

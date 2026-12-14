@@ -29,7 +29,6 @@ extern HCD_HandleTypeDef handleHCD;
 extern SPI_HandleTypeDef handleSPI;
 extern DMA_HandleTypeDef handleDMA_RAM;
 extern ADC_HandleTypeDef handleADC;
-extern DAC_HandleTypeDef handleDAC;
 
 #define NEED_DISABLE_POWER      (gBF.disablePower)
 #define FPGA_NEED_AUTO_FIND     (gBF.FPGAneedAutoFind)

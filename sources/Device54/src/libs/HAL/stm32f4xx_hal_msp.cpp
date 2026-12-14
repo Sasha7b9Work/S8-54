@@ -168,55 +168,6 @@ void HAL_SRAM_MspDeInit(SRAM_HandleTypeDef *)
 
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------
-void HAL_DAC_MspInit(DAC_HandleTypeDef* hdac)
-{
-    GPIO_InitTypeDef structGPIO =
-    {
-        GPIO_PIN_4,
-        GPIO_MODE_ANALOG,
-        GPIO_NOPULL,
-        0, 0
-    };
-
-    HAL_GPIO_Init(GPIOA, &structGPIO);
-
-    static DMA_HandleTypeDef hdmaDAC1 =
-    {
-        DMA1_Stream5,
-        {
-            DMA_CHANNEL_7,
-            DMA_MEMORY_TO_PERIPH,
-            DMA_PINC_DISABLE,
-            DMA_MINC_ENABLE,
-            DMA_PDATAALIGN_BYTE,
-            DMA_MDATAALIGN_BYTE,
-            DMA_CIRCULAR,
-            DMA_PRIORITY_HIGH,
-            DMA_FIFOMODE_DISABLE,
-            DMA_FIFO_THRESHOLD_HALFFULL,
-            DMA_MBURST_SINGLE,
-            DMA_PBURST_SINGLE
-        },
-        HAL_UNLOCKED, HAL_DMA_STATE_RESET, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    };
-
-    HAL_DMA_Init(&hdmaDAC1);
-
-    __HAL_LINKDMA(hdac, DMA_Handle1, hdmaDAC1);
-
-    HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, PRIORITY_SOUND_DMA1_STREAM5);
-    HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
-}
-
-
-//----------------------------------------------------------------------------------------------------------------------------------------------------
-void HAL_DAC_MspDeInit(DAC_HandleTypeDef *)
-{
-
-}
-
-
-//----------------------------------------------------------------------------------------------------------------------------------------------------
 // Инициализация флешки
 void HAL_HCD_MspInit(HCD_HandleTypeDef *)
 {

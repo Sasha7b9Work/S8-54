@@ -1,5 +1,7 @@
 *.o
 
+temp/*
+
 archive.zip
 sources/generated/*
 

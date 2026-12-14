@@ -55,12 +55,6 @@ extern "C" {
     
     
     
-    void DMA1_Stream5_IRQHandler()
-    {
-        HAL_DMA_IRQHandler(handleDAC.DMA_Handle1);
-    }
-        
-    
     
     void DMA2_Stream0_IRQHandler()
     {

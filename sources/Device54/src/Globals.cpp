@@ -46,11 +46,6 @@ SPI_HandleTypeDef handleSPI =
 ADC_HandleTypeDef handleADC;
 
 
-DAC_HandleTypeDef handleDAC =
-{
-    DAC
-};
-
 
 volatile BitField gBF =
 {

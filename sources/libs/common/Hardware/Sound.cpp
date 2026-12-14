@@ -9,153 +9,262 @@
 #include <math.h>
 
 
-
 #define POINTS_IN_PERIOD_SOUND 10
-static uint8 points[POINTS_IN_PERIOD_SOUND] = {0};
+#define PWM_SLOTS 64
+#define PWM_BUFFER_SIZE (POINTS_IN_PERIOD_SOUND * PWM_SLOTS)
+
+// PA4: младшие 16 бит BSRR устанавливают вывод, старшие - сбрасывают
+#define PWM_PIN_MASK        0x0010u
+#define PWM_SET_MASK        PWM_PIN_MASK
+#define PWM_RESET_MASK      (PWM_PIN_MASK << 16)
+
+static uint pwmBuffer[PWM_BUFFER_SIZE] = { 0 };
 static float frequency = 0.0f;
 static float amplitude = 0.0f;
 static TypeWave typeWave = TypeWave_Sine;
 static bool soundWarnIsBeep = false;
-static bool buttonIsPressed = false;    ///< \brief Когда запускается звук нажатой кнопки, устанавливается этот флаг, чтобы знать, проигрывать ли знак 
-                                        ///< отпускания
+static bool buttonIsPressed = false;    ///< \brief Когда запускается звук нажатой кнопки, устанавливается этот флаг, чтобы знать,
+                                        /// проигрывать ли знак отпускания
 static volatile bool isBeep = false;
 
+
+#ifndef GUI
+static TIM_HandleTypeDef htim7 =
+{
+    TIM7, {}, HAL_TIM_ACTIVE_CHANNEL_1, {}, HAL_UNLOCKED, HAL_TIM_STATE_RESET
+};
+
+static DMA_HandleTypeDef hdmaSound =
+{
+    DMA1_Stream2,
+    {
+        DMA_CHANNEL_2,
+        DMA_MEMORY_TO_PERIPH,
+        DMA_PINC_DISABLE,
+        DMA_MINC_ENABLE,
+        DMA_PDATAALIGN_WORD,
+        DMA_MDATAALIGN_WORD,
+        DMA_CIRCULAR,
+        DMA_PRIORITY_MEDIUM,
+        DMA_FIFOMODE_DISABLE,
+        DMA_FIFO_THRESHOLD_HALFFULL,
+        DMA_MBURST_SINGLE,
+        DMA_PBURST_SINGLE
+    },
+    HAL_UNLOCKED, HAL_DMA_STATE_RESET, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+};
+#endif
+
+
+static void SetDuty(int index, float value);
+static void CalculateSine();
+static void CalculateMeandr();
+static void CalculateTriangle();
+static void SetWave();
+static void Stop();
+static void StartOutput();
+static void StopOutput();
+#ifndef GUI
+static uint GetTimerClock();
+static void ConfigureTimer();
+#endif
 
 
 void Sound::Init()
 {
-    __DMA1_CLK_ENABLE();        // Для DAC1 (бикалка)
-    __TIM7_CLK_ENABLE();        // Для DAC1 (бикалка)
+#ifndef GUI
+    __DMA1_CLK_ENABLE();
+    __TIM7_CLK_ENABLE();
 
-
-    DAC_ChannelConfTypeDef config =
+    GPIO_InitTypeDef gpio =
     {
-        DAC_TRIGGER_T7_TRGO,
-        DAC_OUTPUTBUFFER_ENABLE
+        GPIO_PIN_4,
+        GPIO_MODE_OUTPUT_PP,
+        GPIO_NOPULL,
+        GPIO_SPEED_HIGH,
+        0
     };
+    HAL_GPIO_Init(GPIOA, &gpio);
+    GPIOA->BSRR = PWM_RESET_MASK;
 
-    HAL_DAC_DeInit(&handleDAC);
+    htim7.Instance = TIM7;
+    htim7.Init.Prescaler = 0;
+    htim7.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim7.Init.Period = 1000;
+    htim7.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim7.Init.RepetitionCounter = 0;
+    HAL_TIM_Base_Init(&htim7);
 
-    HAL_DAC_Init(&handleDAC);
-
-    HAL_DAC_ConfigChannel(&handleDAC, &config, DAC_CHANNEL_1);
+    hdmaSound.Instance = DMA1_Stream2;
+    HAL_DMA_Init(&hdmaSound);
+#endif
 }
-
 
 
 static void Stop()
 {
-    HAL_DAC_Stop_DMA(&handleDAC, DAC_CHANNEL_1);
+    StopOutput();
     isBeep = false;
     soundWarnIsBeep = false;
 }
 
 
-
-static void TIM7_Config(uint16 prescaler, uint16 period)
+#ifndef GUI
+static uint GetTimerClock()
 {
-    static TIM_HandleTypeDef htim =
-    {
-        TIM7, {}, HAL_TIM_ACTIVE_CHANNEL_1, {}, HAL_UNLOCKED, HAL_TIM_STATE_RESET
-    };
+    uint pclk1 = HAL_RCC_GetPCLK1Freq();
+    uint hclk = HAL_RCC_GetHCLKFreq();
 
-    htim.Init.Prescaler = prescaler;
-    htim.Init.Period = period;
-    htim.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-
-    HAL_TIM_Base_Init(&htim);
-
-    TIM_MasterConfigTypeDef masterConfig =
-    {
-        TIM_TRGO_UPDATE,
-        TIM_MASTERSLAVEMODE_DISABLE
-    };
-
-    HAL_TIMEx_MasterConfigSynchronization(&htim, &masterConfig);
-
-    HAL_TIM_Base_Stop(&htim);
-    HAL_TIM_Base_Start(&htim);
+    return (pclk1 == hclk) ? pclk1 : (pclk1 * 2);
 }
 
 
-
-static uint16 CalculatePeriodForTIM()
+static void ConfigureTimer()
 {
-#define MULTIPLIER_CALCPERFORTIM 30e6f
+    float freq = (frequency < 1.0f) ? 1.0f : frequency;
+    uint slotRate = (uint)(freq * (float)(POINTS_IN_PERIOD_SOUND * PWM_SLOTS) + 0.5f);
 
-    return (uint16)(MULTIPLIER_CALCPERFORTIM / frequency / POINTS_IN_PERIOD_SOUND);
+    if (slotRate == 0)
+    {
+        slotRate = 1;
+    }
+
+    uint timerClock = GetTimerClock();
+    uint prescaler = 0;
+    uint period = timerClock / slotRate;
+
+    while (period > 65536 && prescaler < 65535)
+    {
+        prescaler++;
+        period = timerClock / (prescaler + 1) / slotRate;
+    }
+
+    if (period < 2)
+    {
+        period = 2;
+    }
+
+    htim7.Init.Prescaler = prescaler;
+    htim7.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim7.Init.Period = period - 1;
+    htim7.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim7.Init.RepetitionCounter = 0;
+    HAL_TIM_Base_Init(&htim7);
+}
+#endif
+
+
+static void StopOutput()
+{
+#ifndef GUI
+    HAL_TIM_Base_Stop(&htim7);
+    __HAL_TIM_DISABLE_DMA(&htim7, TIM_DMA_UPDATE);
+    HAL_DMA_Abort(&hdmaSound);
+    GPIOA->BSRR = PWM_RESET_MASK;
+#endif
 }
 
+
+static void StartOutput()
+{
+#ifndef GUI
+    __HAL_TIM_CLEAR_FLAG(&htim7, TIM_FLAG_UPDATE);
+    __HAL_TIM_SET_COUNTER(&htim7, 0);
+
+    HAL_DMA_Start(&hdmaSound, (uint32_t)(uint)pwmBuffer, (uint32_t)(uint)&GPIOA->BSRR, PWM_BUFFER_SIZE);
+
+    __HAL_TIM_ENABLE_DMA(&htim7, TIM_DMA_UPDATE);
+    HAL_TIM_Base_Start(&htim7);
+#endif
+}
+
+
+static void SetDuty(int index, float value)
+{
+    if (value < 0.0f)
+    {
+        value = 0.0f;
+    }
+    if (value > 1.0f)
+    {
+        value = 1.0f;
+    }
+
+    int duty = (int)(value * amplitude * (float)PWM_SLOTS + 0.5f);
+
+    if (duty < 0)
+    {
+        duty = 0;
+    }
+    if (duty > PWM_SLOTS)
+    {
+        duty = PWM_SLOTS;
+    }
+
+    int base = index * PWM_SLOTS;
+
+    for (int i = 0; i < duty; i++)
+    {
+        pwmBuffer[base + i] = PWM_SET_MASK;
+    }
+    for (int i = duty; i < PWM_SLOTS; i++)
+    {
+        pwmBuffer[base + i] = PWM_RESET_MASK;
+    }
+}
 
 
 static void CalculateSine()
 {
-    for(int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
-    {
-        float step = 2.0f * PI / (POINTS_IN_PERIOD_SOUND - 1);
-        float value = (sinf(i * step) + 1.0f) / 2.0f;
-        float v = value * amplitude * 255.0f;
-        points[i] = (uint8)v;
-    }
-
     for (int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
     {
-        if (i < POINTS_IN_PERIOD_SOUND / 2)
-        {
-            points[i] = 0;
-        }
-        else
-        {
-            points[i] = (uint8)(255.0f * amplitude);
-        }
+        float value = 0.5f * (sinf(2.0f * PI * (float)i / (float)POINTS_IN_PERIOD_SOUND) + 1.0f);
+        SetDuty(i, value);
     }
 }
-
 
 
 static void CalculateMeandr()
 {
-    for(int i = 0; i < POINTS_IN_PERIOD_SOUND / 2; i++)
+    for (int i = 0; i < POINTS_IN_PERIOD_SOUND / 2; i++)
     {
-        points[i] = (uint8)(255.0f * amplitude);
+        SetDuty(i, 1.0f);
     }
-    for(int i = POINTS_IN_PERIOD_SOUND / 2; i < POINTS_IN_PERIOD_SOUND; i++)
+    for (int i = POINTS_IN_PERIOD_SOUND / 2; i < POINTS_IN_PERIOD_SOUND; i++)
     {
-        points[i] = 0;
+        SetDuty(i, 0.0f);
     }
 }
-
 
 
 static void CalculateTriangle()
 {
-    float k = 255.0 / POINTS_IN_PERIOD_SOUND;
-    for(int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
+    for (int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
     {
-        points[i] = (uint8)(k * (float)i * amplitude);
+        SetDuty(i, (float)i / (float)(POINTS_IN_PERIOD_SOUND - 1));
     }
 }
-
 
 
 static void SetWave()
 {
-    TIM7_Config(0, CalculatePeriodForTIM());
-
-    if(typeWave == TypeWave_Sine)
+    if (typeWave == TypeWave_Sine)
     {
         CalculateSine();
     }
-    else if(typeWave == TypeWave_Meandr)
+    else if (typeWave == TypeWave_Meandr)
     {
         CalculateMeandr();
     }
-    else if(typeWave == TypeWave_Triangle)
+    else if (typeWave == TypeWave_Triangle)
     {
         CalculateTriangle();
     }
-}
 
+#ifndef GUI
+    ConfigureTimer();
+#endif
+}
 
 
 static void Sound_Beep(const TypeWave newTypeWave, const float newFreq, const float newAmpl, const int newDuration)
@@ -168,21 +277,24 @@ static void Sound_Beep(const TypeWave newTypeWave, const float newFreq, const fl
     {
         return;
     }
-    if (frequency != newFreq || amplitude != newAmpl || typeWave != newTypeWave)
+
+    float newAmplitude = newAmpl * SOUND_VOLUME / 100.0f;
+
+    if (frequency != newFreq || amplitude != newAmplitude || typeWave != newTypeWave)
     {
         frequency = newFreq;
-        amplitude = newAmpl * SOUND_VOLUME / 100.0f;
+        amplitude = newAmplitude;
         typeWave = newTypeWave;
-        
+
         Stop();
         SetWave();
     }
 
     Stop();
-    
+
     isBeep = true;
-    
-    HAL_DAC_Start_DMA(&handleDAC, DAC_CHANNEL_1, (uint *)points, POINTS_IN_PERIOD_SOUND, DAC_ALIGN_8B_R);
+
+    StartOutput();
 
     Timer::SetAndStartOnce(kStopSound, Stop, (uint)newDuration);
 }
@@ -203,7 +315,6 @@ void Sound::ButtonPress()
 }
 
 
-
 void Sound::ButtonRelease()
 {
     if (buttonIsPressed)
@@ -214,13 +325,11 @@ void Sound::ButtonRelease()
 }
 
 
-
 void Sound::GovernorChangedValue()
 {
     Sound_Beep(TypeWave_Sine, 1000.0f, 0.5f, 50);
     buttonIsPressed = false;
 }
-
 
 
 void Sound::RegulatorShiftRotate()
@@ -230,13 +339,11 @@ void Sound::RegulatorShiftRotate()
 }
 
 
-
 void Sound::RegulatorSwitchRotate()
 {
     Sound_Beep(TypeWave_Sine, 500.0f, 0.5f, 75);
     buttonIsPressed = false;
 }
-
 
 
 void Sound::WarnBeepBad()
@@ -245,7 +352,6 @@ void Sound::WarnBeepBad()
     soundWarnIsBeep = true;
     buttonIsPressed = false;
 }
-
 
 
 void Sound::WarnBeepGood()

@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+- Скрипты и временные файлы создавай в каталоге ./temp
+
 ## Что это за проект
 
 ПО цифрового запоминающего осциллографа С8-54 (МНИПИ). Репозиторий содержит прошивки четырёх контроллеров и два настольных приложения:
