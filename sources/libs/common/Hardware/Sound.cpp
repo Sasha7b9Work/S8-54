@@ -227,22 +227,22 @@ static void CalculateSine()
 
 static void CalculateMeandr()
 {
-    for (int i = 0; i < POINTS_IN_PERIOD_SOUND / 2; i++)
+    for (int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
     {
-        SetDuty(i, 1.0f);
-    }
-    for (int i = POINTS_IN_PERIOD_SOUND / 2; i < POINTS_IN_PERIOD_SOUND; i++)
-    {
-        SetDuty(i, 0.0f);
+        float value = sinf(2.0f * PI * (float)i / (float)POINTS_IN_PERIOD_SOUND);
+        SetDuty(i, value < 0.0f ? 0.0f : 1.0f);
     }
 }
 
 
 static void CalculateTriangle()
 {
+    const float peak = 1.0f - 1.0f / (float)(POINTS_IN_PERIOD_SOUND - 1);
+
     for (int i = 0; i < POINTS_IN_PERIOD_SOUND; i++)
     {
-        SetDuty(i, (float)i / (float)(POINTS_IN_PERIOD_SOUND - 1));
+        float position = 2.0f * (float)i / (float)(POINTS_IN_PERIOD_SOUND - 1) - 1.0f;
+        SetDuty(i, (1.0f - fabsf(position)) / peak);
     }
 }
 
@@ -349,8 +349,8 @@ void Sound::RegulatorSwitchRotate()
 
 void Sound::WarnBeepBad()
 {
-    Sound_Beep(TypeWave_Meandr, 5000.0f, 1.0f, 500);
-    soundWarnIsBeep = true;
+    Sound_Beep(TypeWave_Meandr, 500.0f, 1.0f, 500);
+    soundWarnIsBeep = isBeep;
     buttonIsPressed = false;
 }
 
@@ -358,5 +358,6 @@ void Sound::WarnBeepBad()
 void Sound::WarnBeepGood()
 {
     Sound_Beep(TypeWave_Triangle, 1000.0f, 1.0f, 500);
+    soundWarnIsBeep = isBeep;
     buttonIsPressed = false;
 }
