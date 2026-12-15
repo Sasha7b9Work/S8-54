@@ -92,7 +92,7 @@ public:
     TPos            time_TPos;
     SampleType      time_SampleType;
     SampleType      time_SampleTypeOld;
-    PeakDetMode    time_PeakDet;
+    PeakDetMode     time_PeakDet;
     // Курсоры
     CursCntrl       curs_CntrlU[NumChannels];       // Активные курсоры напряжения.
     CursCntrl       curs_CntrlT[NumChannels];       // Активные курсоры времени.

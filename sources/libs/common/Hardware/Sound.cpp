@@ -279,7 +279,7 @@ static void Sound_Beep(const TypeWave newTypeWave, const float newFreq, const fl
         return;
     }
 
-    float newAmplitude = newAmpl * SOUND_VOLUME / 100.0f;
+    float newAmplitude = newAmpl * SOUND_VOLUME * 80.0f / 100.0f / 100.0f;
 
     if (frequency != newFreq || amplitude != newAmplitude || typeWave != newTypeWave)
     {
@@ -335,21 +335,21 @@ void Sound::GovernorChangedValue()
 
 void Sound::RegulatorShiftRotate()
 {
-    Sound_Beep(TypeWave_Sine, 1.0f, 0.2f, 3);
+    Sound_Beep(TypeWave_Sine, 1000.0f, 0.05f, 3);
     buttonIsPressed = false;
 }
 
 
 void Sound::RegulatorSwitchRotate()
 {
-    Sound_Beep(TypeWave_Sine, 500.0f, 0.5f, 75);
+    Sound_Beep(TypeWave_Sine, 500.0f, 0.03f, 75);
     buttonIsPressed = false;
 }
 
 
 void Sound::WarnBeepBad()
 {
-    Sound_Beep(TypeWave_Meandr, 500.0f, 1.0f, 500);
+    Sound_Beep(TypeWave_Meandr, 5000.0f, 1.0f, 500);
     soundWarnIsBeep = true;
     buttonIsPressed = false;
 }

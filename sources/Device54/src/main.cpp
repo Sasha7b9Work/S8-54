@@ -11,6 +11,7 @@
 #include "Log.h"
 #include "LAN/LAN.h"
 #include "Menu/Pages/PageService.h"
+#include "Hardware/Sound.h"
 
 
 /// \todo По идее c этим должно работать TODO("message")
@@ -33,6 +34,12 @@ int main()
     Display::Init();
     LAN::Init();
     Menu::Init();
+
+    Sound::WarnBeepBad();
+
+    Timer::PauseOnTime(1000);
+
+    Sound::WarnBeepGood();
 
     while(1)
     {

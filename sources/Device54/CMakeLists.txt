@@ -64,7 +64,8 @@ file(GLOB LAN                        src/LAN/*.*)
 file(GLOB FLASHDRIVE                 src/FlashDrive/*.*)
 file(GLOB FPGA                       src/FPGA/*.*)
 file(GLOB HARDWARE                   src/Hardware/*.*
-                          ../libs/common/Hardware/Timer.*)
+                          ../libs/common/Hardware/Timer.*
+                          ../libs/common/Hardware/Sound.*)
 file(GLOB MENU                       src/Menu/*.*
                           ../libs/common/Menu/*.*)
 file(GLOB MENU_PAGES                 src/Menu/Pages/*.*

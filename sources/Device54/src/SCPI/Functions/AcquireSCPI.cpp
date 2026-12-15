@@ -12,7 +12,11 @@ ENTER_PARSE_FUNC(ACQUIRE)
 LEAVE_PARSE_FUNC
 
 
+#ifndef _WIN32
+
 static void Process_LPFILTER(uint8 *)
 {
 
 }
+
+#endif
